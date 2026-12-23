@@ -1,0 +1,136 @@
+<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>延長照顧收費計算</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#203550;font:16px/1.6 system-ui}main{max-width:1060px;margin:auto;padding:22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{background:#173657;color:white;padding:26px;border-radius:20px}h1,h2{margin:4px 0;font-size:clamp(22px,4vw,30px)}h2{font-size:19px}small,p{font-size:14px;color:#586c81}header small{color:#b6e8de}strong{font-size:30px;color:#ffda90}section,details{background:white;margin:16px 0;padding:21px;border-radius:17px;box-shadow:0 3px 15px #233b5510}button,input,select{font:inherit;color:inherit;border:1px solid #cedae4;border-radius:9px;padding:8px;background:white;max-width:100%}button,summary{cursor:pointer}button:hover{border-color:#008479;background:#e2f4ef;color:#124b48}.go,.on{background:#08766e;color:white;border-color:#08766e}input[type=checkbox]{accent-color:#08766e;width:18px;height:18px;vertical-align:middle}article{display:grid;grid-template-columns:1.12fr 1fr;gap:16px}article section{margin:0}#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;margin:15px 0}#cal button{padding:8px 0;position:relative}#cal button:nth-child(7n+1):not(.on),#cal button:nth-child(7n):not(.on){color:#ae5b35;background:#fff5ec}#cal .used:after{content:'';position:absolute;bottom:2px;left:45%;background:#e8a135;width:6px;height:6px;border-radius:50%}fieldset{margin:12px 0;border:1px solid #dde6ed;border-radius:12px;padding:12px;min-width:0}legend{font-weight:650}select{margin:4px 0}#quote{padding:10px;background:#e9f6f2;color:#075c55;border-radius:9px;margin-bottom:10px}.scroll{overflow:auto}table{width:100%;white-space:nowrap;border-collapse:collapse;font-size:14px}td,th{padding:10px;text-align:left;border-bottom:1px solid #e4ebef}th{background:#f1f5fa}td button{padding:3px 7px}button:disabled{opacity:.45;cursor:default}@media(max-width:760px){article{grid-template-columns:1fr}main{padding:10px}section{padding:14px}input{min-width:0}}
+</style>
+<main><header><div><small>新北市公立幼兒園　／　116 年寒假・115 學年度第 2 學期</small><h1>延長照顧收費計算</h1></div><div><small id=stat></small><br><strong id=sum></strong></div></header>
+<section><div class=row><b id=notice role=status style="color:#08766e">本機自動暫存</b><button id=wipe>清除清單與草稿</button></div><small>姓名、免繳選項、日期、時段與清單會保留在此瀏覽器。請用同一瀏覽器開啟原位置的檔案。共用電腦請於匯出後清除，無痕模式或清除瀏覽資料可能使暫存消失。</small></section>
+<section class=row><label>學生姓名　<input id=who placeholder="輸入或選擇已登錄姓名" list=names maxlength=40></label><datalist id=names></datalist><label><input type=checkbox id=free> 符合免繳資格</label><button onclick="resetForm()">下一位學生 ＋</button></section>
+<article><section><div class=row><h2>01　選擇參加日期</h2><select id=month aria-label=月份></select></div>
+<div id=cal></div><div class=row><b id=count></b><button onclick="chosen.clear();render()">取消選取</button></div>
+<p>可逐日點選多天，套用同一組時段。橘點表示該生已登錄。請依實際開辦日選取，假日未自動排除。</p></section>
+<section><h2>02　設定托育時段</h2>
+<fieldset><legend>寒假加托　08:00–16:00</legend><select id=day aria-label=日間><option>不參加</option><option>上午半日</option><option>下午半日</option><option>全日</option></select> <select id=kind aria-label=日間類別><option>未全程參與</option><option>全程參與</option><option>臨時托育</option></select></fieldset>
+<fieldset><legend>課後延長　16:00–19:00</legend><select id=start aria-label=開始></select> 至 <select id=end aria-label=結束></select><br><label><input id=temp type=checkbox> 臨時托育</label>　<small>未勾選按每月參加計費</small></fieldset>
+<div id=quote></div><button class=go style="width:100%" id=add>加入收費清單</button></section></article>
+<section><div class=row><h2>收費清單</h2><button class=go id=out>匯出 Excel ↓</button></div><p>同名視為同一人，重名請加座號。修改同一天時，請一併設定日間與課後時段。Excel 僅包含已加入清單的紀錄，請定期匯出備份。</p><div class=scroll><table><thead><tr><th>姓名</th><th>日期</th><th>寒假加托</th><th>課後延長</th><th>日間費</th><th>課後費</th><th>減免</th><th>應收</th><th>操作</th></tr></thead><tbody id=rows></tbody></table></div></section>
+<details open><summary>收費依據與計算方式</summary><p>依 115.11.13《116 年度寒假及 115 學年度第 2 學期公立幼兒園辦理延長照顧服務注意事項》第一點。日間僅限寒假，請自行確認全程資格。</p>
+<p>全程半日／全日：1 月每日 50／100 元，2 月每日 60／120 元，每月上限 1,000／2,000 元。同生同月全程班別須一致。未全程每日 60／120 元，臨時每日 120／240 元。</p>
+<p>課後每月參加每小時 35 元，附件未列半小時費率，故限整小時。臨時每整小時 50 元，剩餘半小時 30 元。符合免繳資格者當筆應收 0 元。金額單位為新臺幣。</p></details></main>
+<script>
+const $=s=>document.getElementById(s),[who,free,month,cal,day,kind,start,end,temp,quote,add,out,rows]= 'who free month cal day kind start end temp quote add out rows'.split(' ').map($)
+let data=[],chosen=new Set()
+const pad=n=>String(n).padStart(2,'0'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),clock=i=>16+Math.floor(i/2)+':'+(i%2?'30':'00'),money=n=>n.toLocaleString('zh-TW')
+for(let i=1;i<=7;i++)month.add(new Option('116 年 '+i+' 月',i))
+start.add(new Option('不參加','-1'))
+for(let i=0;i<7;i++){if(i<6)start.add(new Option(clock(i),i));if(i)end.add(new Option(clock(i),i))}
+end.value=2
+function calculate(list){
+let caps=new Map()
+return list.map(x=>({...x})).sort((a,b)=>a.n.localeCompare(b.n,'zh-TW')||a.d.localeCompare(b.d)).map(x=>{
+let u=x.j===3?2:1,k=x.n+x.d.slice(0,7),prev=caps.get(k)||0
+x.a=x.j?u*[60,x.d.slice(5,7)==='01'?50:60,120][x.t]:0
+if(x.j&&x.t===1){x.a=Math.min(x.a,1000*u-prev);caps.set(k,prev+x.a)}
+let h=x.s<0?0:x.e-x.s
+x.hours=h/2;x.b=x.l?Math.floor(h/2)*50+h%2*30:h*17.5
+x.f=x.z?x.a+x.b:0;x.pay=x.a+x.b-x.f
+x.label=x.j?day.options[x.j].text+'・'+kind.options[x.t].text:'—'
+x.time=h?clock(x.s)+'–'+clock(x.e)+(x.l?' 臨時':' 每月'):'—'
+return x})
+}
+const total=(a,key='pay')=>a.reduce((v,x)=>v+x[key],0)
+function draft(){
+let n=who.value.trim(),j=day.selectedIndex,t=kind.selectedIndex,s=+start.value,e=+end.value,l=temp.checked,z=free.checked
+if(!j&&s<0)return '請選擇至少一個時段'
+if(s>=0&&e<=s)return '結束時間須晚於開始時間'
+if(s>=0&&!l&&(e-s)%2)return '每月參加請選整小時長度'
+if(!chosen.size)return '請點選參加日期'
+let rest=data.filter(x=>x.n!==n||!chosen.has(x.d))
+if(t===1&&j&&rest.some(x=>x.n===n&&x.d.slice(5,7)===pad(month.value)&&x.t===1&&x.j&&(x.j===3)!==(j===3)))return '同月全程半日與全日不可混用'
+let list=calculate(rest.concat([...chosen].map(d=>({n,d,j,t,s,e,l,z}))))
+return {list,dup:data.length-rest.length,amt:total(list.filter(x=>x.n===n&&chosen.has(x.d)))}
+}
+function preview(){
+cache()
+kind.disabled=!day.selectedIndex;end.disabled=temp.disabled=start.value<0
+let r=draft();add.disabled=typeof r==='string'||!who.value.trim()
+quote.textContent=typeof r==='string'?r:'所選 '+chosen.size+' 天應收 '+money(r.amt)+' 元'+(!who.value.trim()?'｜請填姓名':'')
+add.textContent=r.dup?'更新清單（含 '+r.dup+' 筆同日紀錄）':'加入收費清單'
+}
+function render(){
+let m=+month.value
+day.disabled=m>2;if(m>2)day.selectedIndex=0
+cal.innerHTML=[...'日一二三四五六'].map(v=>'<small>'+v+'</small>').join('')+'<i></i>'.repeat(new Date(2027,m-1,1).getDay())
+for(let i=1;i<=new Date(2027,m,0).getDate();i++){
+let d='2027-'+pad(m)+'-'+pad(i),b=document.createElement('button')
+b.textContent=i;b.className=(chosen.has(d)?'on ':'')+(data.some(x=>x.n===who.value.trim()&&x.d===d)?'used':'')
+b.setAttribute('aria-pressed',chosen.has(d));b.onclick=()=>{chosen.has(d)?chosen.delete(d):chosen.add(d);render()};cal.append(b)}
+$('count').textContent='已選 '+chosen.size+' 天'
+let ns=[...new Set(data.map(x=>x.n))]
+$('names').replaceChildren(...ns.map(n=>new Option(n,n)))
+$('stat').textContent=ns.length+' 位學生 · '+data.length+' 人次　總應收'
+$('sum').textContent='NT$ '+money(total(data));out.disabled=!data.length
+rows.innerHTML=data.map((x,i)=>'<tr>'+[x.n,x.d,x.label,x.time,x.a,x.b,x.f,x.pay].map(v=>'<td>'+esc(v)+'</td>').join('')+'<td><button onclick="edit('+i+')">修改</button> <button onclick="removeRow('+i+')">刪除</button></td></tr>').join('')||'<tr><td colspan=9>尚無紀錄</td></tr>'
+preview()}
+function removeRow(i){if(confirm('確定刪除 '+data[i].n+' '+data[i].d+'？')){data.splice(i,1);data=calculate(data);render()}}
+function edit(i){let x=data[i];who.value=x.n;month.value=+x.d.slice(5,7);chosen=new Set([x.d]);day.selectedIndex=x.j;kind.selectedIndex=x.t;start.value=x.s;end.value=x.e;temp.checked=x.l;free.checked=x.z;render();who.focus()}
+function resetForm(){who.value='';chosen.clear();free.checked=temp.checked=false;kind.selectedIndex=day.selectedIndex=start.selectedIndex=0;end.value=2;render();who.focus()}
+month.onchange=()=>{chosen.clear();render()};who.oninput=render
+for(let el of [day,kind,start,end,temp,free])el.onchange=preview
+add.onclick=()=>{let r=draft();if(!r.list||!who.value.trim()||r.dup&&!confirm('以目前設定取代同名同日的完整紀錄？'))return;data=r.list;chosen.clear();render()}
+const key='care116-v1',note=$('notice')
+let last=null,paused=true,dirty=false
+function warn(msg){dirty=true;note.style.color='#a43b22';note.textContent=msg}
+function cache(){
+if(paused)return
+try{
+if(localStorage.getItem(key)!==last)return warn('暫存已變更，請先匯出清單，再重新整理。')
+let time=new Date().toLocaleString('zh-TW')
+let raw=JSON.stringify({time,data,n:who.value,m:month.value,dates:[...chosen],j:day.selectedIndex,t:kind.selectedIndex,s:start.value,e:end.value,z:free.checked,l:temp.checked})
+localStorage.setItem(key,raw);last=raw;dirty=false
+note.style.color='#08766e';note.textContent='已暫存於本機　'+time
+}catch{warn('無法自動暫存，關閉前請匯出 Excel。')}
+}
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+$('wipe').onclick=()=>{
+if(!confirm('確定刪除本機全部收費紀錄與未完成的草稿？此操作無法復原，建議先匯出 Excel。'))return
+try{
+if(localStorage.getItem(key)!==last)return warn('暫存已變更，請重新整理後再清除。')
+localStorage.removeItem(key);last=null;paused=true;data=[];month.value='1';resetForm();paused=false;dirty=false
+note.style.color='#08766e';note.textContent='已清除，繼續填寫時會自動暫存'
+}catch{warn('無法清除暫存，請檢查瀏覽器設定。')}
+}
+try{
+last=localStorage.getItem(key)
+if(last!==null){
+let r=JSON.parse(last)
+data=calculate(r.data);who.value=r.n;month.value=r.m;chosen=new Set(r.dates);day.selectedIndex=r.j;kind.selectedIndex=r.t;start.value=r.s;end.value=r.e;free.checked=r.z;temp.checked=r.l
+note.textContent='已還原 '+data.length+' 筆紀錄與表單　'+r.time
+}else note.textContent='自動暫存已開啟'
+}catch{warn('無法讀取暫存，請先匯出清單，再檢查瀏覽器設定。')}
+render()
+paused=dirty
+function zip(files){
+let a=[],c=[],enc=new TextEncoder(),w=n=>[n&255,n>>>8&255],v=n=>[...w(n),...w(n>>>16)]
+for(let [name,xml] of Object.entries(files)){
+let b=enc.encode(xml),f=enc.encode(name),crc=-1
+for(let x of b){crc^=x;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+let h=[...w(20),...v(0),...w(0),...w(33),...v(~crc),...v(b.length),...v(b.length),...w(f.length),0,0]
+c.push(...v(0x02014b50),...w(20),...h,...v(0),...v(0),...w(0),...v(a.length),...f)
+a.push(...v(0x04034b50),...h,...f);for(let x of b)a.push(x)
+}
+let n=Object.keys(files).length
+return new Uint8Array([...a,...c,...v(0x06054b50),...v(0),...w(n),...w(n),...v(c.length),...v(a.length),0,0])}
+out.onclick=()=>{
+let groups=new Map()
+for(let x of data){let k=x.n+x.d.slice(0,7);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)}
+let metrics=g=>[g.length,g.filter(x=>x.j).length,total(g,'hours'),...['a','b','f','pay'].map(k=>total(g,k))]
+let sheets=[[['學生姓名','年月','參加天數','加托天數','課後時數','日間費','課後費','減免','應收金額'],...[...groups.values()].map(g=>[g[0].n,g[0].d.slice(0,7),...metrics(g)]),['總計','',...metrics(data)]],[['學生姓名','日期','寒假加托','課後延長','課後時數','日間費','課後費','減免','應收金額'],...data.map(x=>[x.n,x.d,x.label,x.time,x.hours,x.a,x.b,x.f,x.pay])]]
+let root='http://schemas.openxmlformats.org/',ns=root+'spreadsheetml/2006/main',rel=root+'officeDocument/2006/relationships',typ='application/vnd.openxmlformats-officedocument.spreadsheetml.',files={}
+function links(arr){return '<Relationships xmlns="'+root+'package/2006/relationships">'+arr.map(([t,p],i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/'+t+'" Target="'+p+'"/>').join('')+'</Relationships>'}
+files['_rels/.rels']=links([['officeDocument','xl/workbook.xml']])
+files['xl/_rels/workbook.xml.rels']=links([1,2].map(i=>['worksheet','worksheets/sheet'+i+'.xml']))
+files['xl/workbook.xml']='<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><sheets><sheet name="每月彙總" sheetId="1" r:id="rId1"/><sheet name="逐日明細" sheetId="2" r:id="rId2"/></sheets></workbook>'
+files['[Content_Types].xml']='<Types xmlns="'+root+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="'+typ+'sheet.main+xml"/>'+[1,2].map(i=>'<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="'+typ+'worksheet+xml"/>').join('')+'</Types>'
+sheets.forEach((g,i)=>files['xl/worksheets/sheet'+(i+1)+'.xml']='<worksheet xmlns="'+ns+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+[21,16,28,24,14,14,14,14,16].map((w,j)=>'<col min="'+(j+1)+'" max="'+(j+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+g.map(r=>'<row>'+r.map(x=>typeof x==='number'?'<c><v>'+x+'</v></c>':'<c t="inlineStr"><is><t>'+esc(x)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>')
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([zip(files)],{type:typ+'sheet'}));a.download='116年延長照顧收費.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+</script></html>
